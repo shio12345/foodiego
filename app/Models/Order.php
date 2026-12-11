@@ -49,14 +49,40 @@ class Order extends Model
         self::STATUS_CANCELLED => 'Cancelled',
     ];
 
-    public const STATUS_COLORS = [
-        self::STATUS_PENDING => 'bg-yellow-100 text-yellow-800',
-        self::STATUS_CONFIRMED => 'bg-blue-100 text-blue-800',
-        self::STATUS_PREPARING => 'bg-fuchsia-100 text-fuchsia-800',
-        self::STATUS_READY => 'bg-purple-100 text-purple-800',
-        self::STATUS_OUT_FOR_DELIVERY => 'bg-indigo-100 text-indigo-800',
-        self::STATUS_DELIVERED => 'bg-green-100 text-green-800',
-        self::STATUS_CANCELLED => 'bg-red-100 text-red-800',
+    public const TRANSITIONS = [
+        self::STATUS_PENDING => [self::STATUS_CONFIRMED, self::STATUS_CANCELLED],
+        self::STATUS_CONFIRMED => [self::STATUS_PREPARING, self::STATUS_CANCELLED],
+        self::STATUS_PREPARING => [self::STATUS_READY, self::STATUS_CANCELLED],
+        self::STATUS_READY => [self::STATUS_OUT_FOR_DELIVERY],
+        self::STATUS_OUT_FOR_DELIVERY => [self::STATUS_DELIVERED],
+        self::STATUS_DELIVERED => [],
+        self::STATUS_CANCELLED => [],
+    ];
+
+    public const PAYMENT_COD = 'cod';
+
+    public const PAYMENT_GCASH = 'gcash';
+
+    public const PAYMENT_METHODS = [
+        self::PAYMENT_COD,
+        self::PAYMENT_GCASH,
+    ];
+
+    public const PAYMENT_METHOD_LABELS = [
+        self::PAYMENT_COD => 'Cash on Delivery',
+        self::PAYMENT_GCASH => 'GCash',
+    ];
+
+    public const PAYMENT_STATUS_PENDING = 'pending';
+
+    public const PAYMENT_STATUS_PAID = 'paid';
+
+    public const PAYMENT_STATUS_CANCELLED = 'cancelled';
+
+    public const PAYMENT_STATUS_LABELS = [
+        self::PAYMENT_STATUS_PENDING => 'Pending',
+        self::PAYMENT_STATUS_PAID => 'Paid',
+        self::PAYMENT_STATUS_CANCELLED => 'Cancelled',
     ];
 
     protected function casts(): array
@@ -99,14 +125,24 @@ class Order extends Model
         return self::STATUS_LABELS[$this->status] ?? ucfirst(str_replace('_', ' ', $this->status));
     }
 
-    public function statusColor(): string
-    {
-        return self::STATUS_COLORS[$this->status] ?? 'bg-gray-100 text-gray-800';
-    }
-
     public function canBeCancelled(): bool
     {
         return in_array($this->status, [self::STATUS_PENDING, self::STATUS_CONFIRMED], true);
+    }
+
+    public function canTransitionTo(string $status): bool
+    {
+        return in_array($status, self::TRANSITIONS[$this->status] ?? [], true);
+    }
+
+    public function paymentMethodLabel(): string
+    {
+        return self::PAYMENT_METHOD_LABELS[$this->payment_method] ?? ucfirst($this->payment_method);
+    }
+
+    public function paymentStatusLabel(): string
+    {
+        return self::PAYMENT_STATUS_LABELS[$this->payment_status] ?? ucfirst($this->payment_status);
     }
 
     public static function generateOrderNumber(): string

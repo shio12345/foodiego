@@ -1,55 +1,38 @@
-<section class="space-y-6">
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Delete Account') }}
-        </h2>
+@if ($user->isStaff())
+    <section>
+        <h2 class="card-title">Delete Account</h2>
+        <p class="meta mt-sm">Staff accounts cannot be deleted from the profile page. Contact an administrator if you need to deactivate this account.</p>
+    </section>
+@else
+    <section>
+        <h2 class="card-title">Delete Account</h2>
+        <p class="meta mt-sm">Accounts with order history cannot be deleted. If your account is eligible, deleting it permanently removes your data.</p>
 
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
-        </p>
-    </header>
-
-    <x-danger-button
-        x-data=""
-        x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
-    >{{ __('Delete Account') }}</x-danger-button>
-
-    <x-modal name="confirm-user-deletion" :show="$errors->userDeletion->isNotEmpty()" focusable>
-        <form method="post" action="{{ route('profile.destroy') }}" class="p-6">
-            @csrf
-            @method('delete')
-
-            <h2 class="text-lg font-medium text-gray-900">
-                {{ __('Are you sure you want to delete your account?') }}
-            </h2>
-
-            <p class="mt-1 text-sm text-gray-600">
-                {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
-            </p>
-
-            <div class="mt-6">
-                <x-input-label for="password" value="{{ __('Password') }}" class="sr-only" />
-
-                <x-text-input
-                    id="password"
-                    name="password"
-                    type="password"
-                    class="mt-1 block w-3/4"
-                    placeholder="{{ __('Password') }}"
-                />
-
-                <x-input-error :messages="$errors->userDeletion->get('password')" class="mt-2" />
+        @if ($errors->userDeletion->any())
+            <div class="alert alert--error mt-sm" role="alert">
+                <ul class="alert__list">
+                    @foreach ($errors->userDeletion->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </div>
+        @endif
 
-            <div class="mt-6 flex justify-end">
-                <x-secondary-button x-on:click="$dispatch('close')">
-                    {{ __('Cancel') }}
-                </x-secondary-button>
+        <div class="danger-zone">
+            <h3 class="danger-zone__title">Danger zone</h3>
+            <p class="danger-zone__text">Enter your password to confirm permanent deletion of your account.</p>
 
-                <x-danger-button class="ms-3">
-                    {{ __('Delete Account') }}
-                </x-danger-button>
-            </div>
-        </form>
-    </x-modal>
-</section>
+            <form method="post" action="{{ route('profile.destroy') }}" data-confirm="Delete your account permanently? This cannot be undone.">
+                @csrf
+                @method('delete')
+
+                <div class="form-group">
+                    <label class="form-label" for="delete_password">Password</label>
+                    <input class="form-input" id="delete_password" name="password" type="password" placeholder="Your current password">
+                </div>
+
+                <button class="btn btn--danger" type="submit">Delete Account</button>
+            </form>
+        </div>
+    </section>
+@endif

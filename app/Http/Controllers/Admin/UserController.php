@@ -79,9 +79,23 @@ class UserController extends Controller
             unset($validated['password']);
         }
 
+        if ($user->isAdmin() && $validated['role'] !== User::ROLE_ADMIN) {
+            return back()->with('error', 'Administrator roles cannot be changed. Create a separate account instead.');
+        }
+
         $validated['is_active'] = $user->id === auth()->id() ? true : $request->boolean('is_active');
 
+        if ($user->isAdmin() && $user->id !== auth()->id() && ! $validated['is_active']) {
+            return back()->with('error', 'Administrator accounts cannot be deactivated.');
+        }
+
+        $emailChanged = $validated['email'] !== $user->email;
+
         $user->update($validated);
+
+        if ($emailChanged) {
+            $user->forceFill(['email_verified_at' => null])->save();
+        }
 
         return redirect()->route('admin.users.index')->with('success', 'User account updated.');
     }
@@ -90,6 +104,10 @@ class UserController extends Controller
     {
         if ($user->id === auth()->id()) {
             return back()->with('error', 'You cannot delete your own account.');
+        }
+
+        if ($user->isAdmin()) {
+            return back()->with('error', 'Administrator accounts cannot be deleted.');
         }
 
         if ($user->orders()->exists()) {

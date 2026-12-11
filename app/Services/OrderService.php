@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
+use App\Models\Payment;
 use App\Models\User;
+use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class OrderService
@@ -15,6 +17,10 @@ class OrderService
      */
     public function transition(Order $order, string $status, User $by, ?string $note = null, ?User $rider = null): void
     {
+        if (! $order->canTransitionTo($status)) {
+            throw new DomainException('That status change is not allowed for this order.');
+        }
+
         DB::transaction(function () use ($order, $status, $by, $note, $rider) {
             $order->update(['status' => $status]);
 
@@ -30,9 +36,15 @@ class OrderService
             }
 
             if ($status === Order::STATUS_OUT_FOR_DELIVERY) {
+                $assignedRider = $rider ?? ($by->isRider() ? $by : null);
+
+                if (! $assignedRider) {
+                    throw new DomainException('Assign an active rider before dispatching this order.');
+                }
+
                 $delivery = Delivery::firstOrCreate(['order_id' => $order->id]);
                 $delivery->update([
-                    'rider_id' => $rider?->id ?? $delivery->rider_id ?? $by->id,
+                    'rider_id' => $delivery->rider_id ?? $assignedRider->id,
                     'assigned_at' => $delivery->assigned_at ?? now(),
                     'picked_up_at' => now(),
                 ]);
@@ -41,18 +53,30 @@ class OrderService
             if ($status === Order::STATUS_DELIVERED) {
                 $delivery = Delivery::firstOrCreate(['order_id' => $order->id]);
                 $delivery->update([
-                    'rider_id' => $delivery->rider_id ?? $rider?->id ?? $by->id,
+                    'rider_id' => $delivery->rider_id ?? $rider?->id,
                     'delivered_at' => now(),
                 ]);
 
-                $order->update(['payment_status' => 'paid']);
+                if ($order->payment_method === Order::PAYMENT_COD) {
+                    $order->update(['payment_status' => Order::PAYMENT_STATUS_PAID]);
+                    $order->payments()
+                        ->where('status', Payment::STATUS_PENDING)
+                        ->update([
+                            'status' => Payment::STATUS_PAID,
+                            'paid_at' => now(),
+                            'reference' => 'COD-'.$order->order_number,
+                        ]);
+                }
+            }
+
+            if ($status === Order::STATUS_CANCELLED) {
                 $order->payments()
-                    ->where('status', 'pending')
-                    ->update([
-                        'status' => 'paid',
-                        'paid_at' => now(),
-                        'reference' => 'COD-'.$order->order_number,
-                    ]);
+                    ->where('status', Payment::STATUS_PENDING)
+                    ->update(['status' => Payment::STATUS_CANCELLED]);
+
+                if ($order->payment_status !== Order::PAYMENT_STATUS_PAID) {
+                    $order->update(['payment_status' => Order::PAYMENT_STATUS_CANCELLED]);
+                }
             }
         });
     }

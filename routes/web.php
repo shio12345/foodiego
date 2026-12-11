@@ -36,6 +36,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
         Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+        Route::post('/checkout/buy-now/{menuItem}', [CheckoutController::class, 'buyNow'])->name('checkout.buy-now');
+        Route::post('/checkout/add-to-cart', [CheckoutController::class, 'addToCart'])->name('checkout.add-to-cart');
 
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');

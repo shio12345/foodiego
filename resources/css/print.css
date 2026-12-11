@@ -1,0 +1,60 @@
+@media print {
+    :root {
+        --background: #ffffff;
+    }
+
+    body {
+        background: #ffffff;
+    }
+
+    .site-header,
+    .site-footer,
+    .panel__sidebar,
+    .panel__topbar,
+    .filters,
+    .report-actions,
+    .page-actions,
+    .btn,
+    .pagination,
+    .alert {
+        display: none !important;
+    }
+
+    .panel__content,
+    .site-main,
+    .container {
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+    }
+
+    .card,
+    .stat-card,
+    .report-summary__item,
+    .table-wrap {
+        border: 1px solid #ddd;
+        box-shadow: none;
+    }
+
+    .table th {
+        background: #f3f3f3;
+        color: #222;
+    }
+
+    .print-only {
+        display: block !important;
+    }
+
+    .print-title {
+        margin-bottom: 12px;
+        font-size: 1.4rem;
+    }
+
+    @page {
+        margin: 14mm;
+    }
+}
+
+.print-only {
+    display: none;
+}

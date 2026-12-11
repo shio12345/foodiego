@@ -75,4 +75,9 @@ class User extends Authenticatable
     {
         return $this->role === self::ROLE_CUSTOMER;
     }
+
+    public function isStaff(): bool
+    {
+        return in_array($this->role, [self::ROLE_ADMIN, self::ROLE_KITCHEN, self::ROLE_RIDER], true);
+    }
 }

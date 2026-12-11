@@ -4,128 +4,216 @@
 @section('heading', 'Order Details')
 
 @section('content')
-    <div class="flex flex-wrap items-start justify-between gap-4">
+    @php
+        $payment = $order->payments->first();
+        $allowedStatuses = array_intersect_key(
+            $statuses,
+            array_flip(\App\Models\Order::TRANSITIONS[$order->status] ?? [])
+        );
+        $canAssignRider = in_array($order->status, [\App\Models\Order::STATUS_READY, \App\Models\Order::STATUS_OUT_FOR_DELIVERY], true);
+    @endphp
+
+    <div class="page-head">
         <div>
-            <div class="flex flex-wrap items-center gap-3">
-                <h2 class="text-2xl font-extrabold text-gray-900">{{ $order->order_number }}</h2>
+            <div class="page-head__title-row">
+                <h1 class="page-title">{{ $order->order_number }}</h1>
                 <x-status-badge :status="$order->status" />
             </div>
-            <p class="mt-1 text-sm text-gray-500">Placed {{ $order->placed_at?->format('M j, Y g:i A') }} by {{ $order->user->name }}</p>
+            <p class="page-subtitle">Placed {{ $order->placed_at?->format('M j, Y g:i A') }} by {{ $order->user->name }}</p>
         </div>
-        <a href="{{ route('admin.orders.index') }}" class="text-sm font-semibold text-purple-600 hover:text-purple-700">&larr; Back to orders</a>
+        <div class="page-actions">
+            <a class="btn btn--secondary btn--sm" href="{{ route('admin.orders.index') }}">&larr; Back to orders</a>
+            <a class="btn btn--sm" href="{{ route('admin.payments.index') }}">Payments</a>
+        </div>
     </div>
 
-    <div class="mt-6 grid gap-6 xl:grid-cols-3">
-        <div class="space-y-6 xl:col-span-2">
-            <div class="rounded-2xl bg-white shadow-sm">
-                <div class="border-b border-gray-100 px-6 py-4">
-                    <h3 class="font-bold text-gray-900">Items</h3>
+    <div class="split">
+        <div class="stack">
+            <section class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Items</h2>
+                    <span class="meta">{{ $order->items->sum('quantity') }} items</span>
                 </div>
-                <ul class="divide-y divide-gray-100">
-                    @foreach ($order->items as $item)
-                        <li class="flex items-start justify-between gap-4 px-6 py-4">
-                            <div>
-                                <p class="font-semibold text-gray-900">{{ $item->name }}</p>
-                                <p class="text-sm text-gray-500">Qty {{ $item->quantity }} &times; {{ peso($item->unit_price) }}</p>
-                                @if ($item->notes)
-                                    <p class="mt-1 text-xs italic text-gray-400">{{ $item->notes }}</p>
-                                @endif
+                <div class="card-body">
+                    <div class="order-items">
+                        @foreach ($order->items as $item)
+                            <div class="order-item">
+                                <div>
+                                    <p class="order-item__name">{{ $item->name }}</p>
+                                    <p class="order-item__meta">Qty {{ $item->quantity }} &times; {{ peso($item->unit_price) }}</p>
+                                    @if ($item->notes)
+                                        <p class="order-item__meta">{{ $item->notes }}</p>
+                                    @endif
+                                </div>
+                                <span class="order-item__total">{{ peso($item->line_total) }}</span>
                             </div>
-                            <span class="font-bold text-gray-900">{{ peso($item->line_total) }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-                <div class="space-y-2 border-t border-gray-100 px-6 py-4 text-sm">
-                    <div class="flex justify-between text-gray-600"><span>Subtotal</span><span class="font-medium text-gray-900">{{ peso($order->subtotal) }}</span></div>
-                    <div class="flex justify-between text-gray-600"><span>Delivery fee</span><span class="font-medium text-gray-900">{{ peso($order->delivery_fee) }}</span></div>
-                    <div class="flex justify-between border-t border-gray-100 pt-2 text-base"><span class="font-bold text-gray-900">Total</span><span class="font-extrabold text-purple-600">{{ peso($order->total) }}</span></div>
-                </div>
-            </div>
+                        @endforeach
+                    </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div class="rounded-2xl bg-white p-5 shadow-sm">
-                    <h3 class="text-sm font-bold uppercase tracking-wide text-gray-400">Customer &amp; Delivery</h3>
-                    <p class="mt-2 font-semibold text-gray-900">{{ $order->user->name }}</p>
-                    <p class="mt-1 text-sm text-gray-600">{{ $order->delivery_address }}</p>
-                    <p class="mt-1 text-sm text-gray-600">{{ $order->contact_phone }}</p>
-                    <p class="mt-1 text-sm text-gray-500">{{ $order->user->email }}</p>
-                    @if ($order->notes)
-                        <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Note: {{ $order->notes }}</p>
-                    @endif
-                </div>
-
-                <div class="rounded-2xl bg-white p-5 shadow-sm">
-                    <h3 class="text-sm font-bold uppercase tracking-wide text-gray-400">Payment &amp; Delivery Status</h3>
-                    @php $payment = $order->payments->first(); @endphp
-                    <p class="mt-2 text-sm text-gray-700">Method: <span class="font-semibold">Cash on Delivery</span></p>
-                    <p class="mt-1 text-sm text-gray-700">Amount: <span class="font-semibold">{{ peso($payment->amount ?? $order->total) }}</span></p>
-                    <p class="mt-1 text-sm {{ $order->payment_status === 'paid' ? 'text-green-600' : 'text-amber-600' }}">
-                        {{ $order->payment_status === 'paid' ? 'Paid' : 'Pending payment' }}
-                    </p>
-                    @if ($order->delivery)
-                        <div class="mt-3 border-t border-gray-100 pt-3 text-sm text-gray-600">
-                            <p>Rider: <span class="font-semibold">{{ $order->delivery->rider?->name ?? 'Unassigned' }}</span></p>
-                            <p>Assigned: {{ $order->delivery->assigned_at?->format('M j, g:i A') ?? '—' }}</p>
-                            <p>Picked up: {{ $order->delivery->picked_up_at?->format('M j, g:i A') ?? '—' }}</p>
-                            <p>Delivered: {{ $order->delivery->delivered_at?->format('M j, g:i A') ?? '—' }}</p>
+                    <dl class="summary-list">
+                        <div class="summary-row">
+                            <dt>Subtotal</dt>
+                            <dd><strong>{{ peso($order->subtotal) }}</strong></dd>
                         </div>
-                    @endif
+                        <div class="summary-row">
+                            <dt>Delivery fee</dt>
+                            <dd><strong>{{ peso($order->delivery_fee) }}</strong></dd>
+                        </div>
+                    </dl>
+                    <div class="order-total">
+                        <span>Total</span>
+                        <span>{{ peso($order->total) }}</span>
+                    </div>
                 </div>
+            </section>
+
+            <div class="order-detail-grid">
+                <section class="card">
+                    <div class="card-body">
+                        <h2 class="card-title">Customer &amp; Delivery</h2>
+                        <dl class="detail-list mt-sm">
+                            <div class="detail-row">
+                                <dt>Customer</dt>
+                                <dd>{{ $order->user->name }}</dd>
+                            </div>
+                            <div class="detail-row">
+                                <dt>Email</dt>
+                                <dd>{{ $order->user->email }}</dd>
+                            </div>
+                            <div class="detail-row">
+                                <dt>Address</dt>
+                                <dd>{{ $order->delivery_address }}</dd>
+                            </div>
+                            <div class="detail-row">
+                                <dt>Contact</dt>
+                                <dd>{{ $order->contact_phone }}</dd>
+                            </div>
+                        </dl>
+                        @if ($order->notes)
+                            <p class="form-hint mt-sm"><strong>Note:</strong> {{ $order->notes }}</p>
+                        @endif
+                    </div>
+                </section>
+
+                <section class="card">
+                    <div class="card-body">
+                        <h2 class="card-title">Payment &amp; Delivery</h2>
+                        <dl class="detail-list mt-sm">
+                            <div class="detail-row">
+                                <dt>Method</dt>
+                                <dd>{{ $order->paymentMethodLabel() }}</dd>
+                            </div>
+                            <div class="detail-row">
+                                <dt>Amount</dt>
+                                <dd>{{ peso($payment->amount ?? $order->total) }}</dd>
+                            </div>
+                            <div class="detail-row">
+                                <dt>Status</dt>
+                                <dd>
+                                    <span class="badge {{ $order->payment_status === 'paid' ? 'badge--paid' : ($order->payment_status === 'cancelled' ? 'badge--cancelled' : 'badge--unpaid') }}">
+                                        {{ $order->paymentStatusLabel() }}
+                                    </span>
+                                </dd>
+                            </div>
+                            @if ($payment?->reference)
+                                <div class="detail-row">
+                                    <dt>Reference</dt>
+                                    <dd>{{ $payment->reference }}</dd>
+                                </div>
+                            @endif
+                            @if ($order->delivery)
+                                <div class="detail-row">
+                                    <dt>Rider</dt>
+                                    <dd>{{ $order->delivery->rider?->name ?? 'Unassigned' }}</dd>
+                                </div>
+                                <div class="detail-row">
+                                    <dt>Assigned</dt>
+                                    <dd>{{ $order->delivery->assigned_at?->format('M j, g:i A') ?? '—' }}</dd>
+                                </div>
+                                <div class="detail-row">
+                                    <dt>Picked up</dt>
+                                    <dd>{{ $order->delivery->picked_up_at?->format('M j, g:i A') ?? '—' }}</dd>
+                                </div>
+                                <div class="detail-row">
+                                    <dt>Delivered</dt>
+                                    <dd>{{ $order->delivery->delivered_at?->format('M j, g:i A') ?? '—' }}</dd>
+                                </div>
+                            @endif
+                        </dl>
+                    </div>
+                </section>
             </div>
         </div>
 
-        <div class="space-y-6">
-            <div class="rounded-2xl bg-white p-5 shadow-sm">
-                <h3 class="font-bold text-gray-900">Update Status</h3>
-                <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="mt-3 space-y-3">
-                    @csrf
-                    @method('PATCH')
-                    <div>
-                        <label for="status" class="block text-xs font-semibold uppercase tracking-wide text-gray-500">New status</label>
-                        <select id="status" name="status" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-purple-500 focus:ring-purple-500">
-                            @foreach ($statuses as $value => $label)
-                                <option value="{{ $value }}" @selected($order->status === $value)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="rider_id" class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Assign rider (optional)</label>
-                        <select id="rider_id" name="rider_id" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-purple-500 focus:ring-purple-500">
-                            <option value="">Keep current rider</option>
-                            @foreach ($riders as $rider)
-                                <option value="{{ $rider->id }}" @selected($order->delivery?->rider_id === $rider->id)>{{ $rider->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="note" class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Note (optional)</label>
-                        <input id="note" type="text" name="note" maxlength="255" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-purple-500 focus:ring-purple-500">
-                    </div>
-                    <button type="submit" class="w-full rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700">Update Order</button>
-                </form>
-            </div>
+        <div class="stack">
+            <section class="card">
+                <div class="card-body">
+                    <h2 class="card-title">Update Status</h2>
+                    @if (count($allowedStatuses) > 0)
+                        <form class="mt-sm" method="POST" action="{{ route('admin.orders.status', $order) }}">
+                            @csrf
+                            @method('PATCH')
 
-            <div class="rounded-2xl bg-white p-5 shadow-sm">
-                <h3 class="font-bold text-gray-900">Assign Rider</h3>
-                <form method="POST" action="{{ route('admin.orders.assign-rider', $order) }}" class="mt-3 flex gap-2">
-                    @csrf
-                    @method('PATCH')
-                    <select name="rider_id" required class="w-full rounded-lg border-gray-300 text-sm focus:border-purple-500 focus:ring-purple-500">
-                        <option value="">Choose rider</option>
-                        @foreach ($riders as $rider)
-                            <option value="{{ $rider->id }}">{{ $rider->name }}</option>
-                        @endforeach
-                    </select>
-                    <button type="submit" class="whitespace-nowrap rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Assign</button>
-                </form>
-            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="status">New status</label>
+                                <select class="form-select" id="status" name="status" required>
+                                    @foreach ($allowedStatuses as $value => $label)
+                                        <option value="{{ $value }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
 
-            <div class="rounded-2xl bg-white p-5 shadow-sm">
-                <h3 class="font-bold text-gray-900">Tracking History</h3>
-                <div class="mt-4">
-                    <x-order-timeline :order="$order" />
+                            <div class="form-group">
+                                <label class="form-label" for="rider_id">Assign rider <span>(optional)</span></label>
+                                <select class="form-select" id="rider_id" name="rider_id">
+                                    <option value="">Keep current rider</option>
+                                    @foreach ($riders as $rider)
+                                        <option value="{{ $rider->id }}" @selected($order->delivery?->rider_id === $rider->id)>{{ $rider->name }}</option>
+                                    @endforeach
+                                </select>
+                                <p class="form-hint">A rider is required before marking an order out for delivery.</p>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="note">Note <span>(required when cancelling)</span></label>
+                                <input class="form-input" id="note" type="text" name="note" maxlength="255" placeholder="Reason or update for the customer">
+                            </div>
+
+                            <button class="btn btn--block" type="submit">Update Order</button>
+                        </form>
+                    @else
+                        <p class="meta mt-sm">This order is {{ strtolower($order->statusLabel()) }} and cannot be updated further.</p>
+                    @endif
                 </div>
-            </div>
+            </section>
+
+            @if ($canAssignRider)
+                <section class="card">
+                    <div class="card-body">
+                        <h2 class="card-title">Assign Rider</h2>
+                        <form class="payment-form mt-sm" method="POST" action="{{ route('admin.orders.assign-rider', $order) }}">
+                            @csrf
+                            @method('PATCH')
+                            <select class="form-select" name="rider_id" required>
+                                <option value="">Choose rider</option>
+                                @foreach ($riders as $rider)
+                                    <option value="{{ $rider->id }}" @selected($order->delivery?->rider_id === $rider->id)>{{ $rider->name }}</option>
+                                @endforeach
+                            </select>
+                            <button class="btn btn--secondary btn--sm" type="submit">Assign</button>
+                        </form>
+                    </div>
+                </section>
+            @endif
+
+            <section class="card">
+                <div class="card-body">
+                    <h2 class="card-title">Tracking History</h2>
+                    <div class="mt-md">
+                        <x-order-timeline :order="$order" />
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
 @endsection

@@ -3,46 +3,58 @@
 @section('title', 'My Orders · FoodieGo')
 
 @section('content')
-    <div class="flex items-end justify-between gap-4">
+    <div class="page-head">
         <div>
-            <h1 class="text-2xl font-extrabold text-gray-900">My Orders</h1>
-            <p class="mt-1 text-sm text-gray-500">Track your orders and view your order history.</p>
+            <h1 class="page-title">My Orders</h1>
+            <p class="page-subtitle">Track your orders and view your order history.</p>
         </div>
-        <a href="{{ route('home') }}" class="text-sm font-semibold text-purple-600 hover:text-purple-700">&larr; Order again</a>
+        <a class="btn btn--secondary btn--sm" href="{{ route('home') }}">&larr; Order again</a>
     </div>
 
     @if ($orders->isEmpty())
-        <div class="mt-8 rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
-            <p class="text-lg font-semibold text-gray-700">No orders yet</p>
-            <p class="mt-1 text-sm text-gray-500">When you place an order, it will show up here.</p>
-            <a href="{{ route('home') }}" class="mt-4 inline-block rounded-lg bg-purple-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-purple-700">Browse Menu</a>
+        <div class="empty-state">
+            <p class="empty-state__title">No orders yet</p>
+            <p class="empty-state__text">When you place an order, it will show up here.</p>
+            <a class="btn" href="{{ route('home') }}">Browse Menu</a>
         </div>
     @else
-        <div class="mt-8 space-y-4">
+        <div class="orders-list">
             @foreach ($orders as $order)
-                <a href="{{ route('orders.show', $order) }}"
-                   class="block rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:border-purple-200 hover:shadow-md">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
+                <article class="order-card">
+                    <div class="order-card__head">
                         <div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <p class="font-bold text-gray-900">{{ $order->order_number }}</p>
-                                <x-status-badge :status="$order->status" />
-                            </div>
-                            <p class="mt-1 text-sm text-gray-500">
-                                {{ $order->placed_at?->format('M j, Y g:i A') }} &middot; {{ $order->items_count }} {{ \Illuminate\Support\Str::plural('item', $order->items_count) }}
+                            <h2 class="order-card__number">
+                                <a href="{{ route('orders.show', $order) }}">{{ $order->order_number }}</a>
+                            </h2>
+                            <p class="order-card__date">
+                                {{ $order->placed_at?->format('M j, Y g:i A') }} &middot;
+                                {{ $order->items_count }} {{ \Illuminate\Support\Str::plural('item', $order->items_count) }}
                             </p>
                         </div>
-                        <div class="text-right">
-                            <p class="text-lg font-extrabold text-gray-900">{{ peso($order->total) }}</p>
-                            <p class="text-xs uppercase tracking-wide text-gray-400">{{ $order->payment_status === 'paid' ? 'Paid' : 'COD pending' }}</p>
+                        <div class="order-card__badges">
+                            <x-status-badge :status="$order->status" />
+                            <span class="badge {{ $order->payment_status === 'paid' ? 'badge--paid' : ($order->payment_status === 'cancelled' ? 'badge--cancelled' : 'badge--unpaid') }}">
+                                {{ $order->paymentStatusLabel() }}
+                            </span>
                         </div>
                     </div>
-                </a>
+
+                    <div class="order-card__body">
+                        <div class="order-card__meta">
+                            <span>Payment: <strong>{{ $order->paymentMethodLabel() }}</strong></span>
+                            <span>Total: <strong>{{ peso($order->total) }}</strong></span>
+                        </div>
+                        <div class="order-card__actions">
+                            <a class="btn btn--secondary btn--sm" href="{{ route('orders.show', $order) }}">View Order</a>
+                            @if ($order->canBeCancelled())
+                                <a class="link-button" href="{{ route('orders.show', $order) }}">Cancel</a>
+                            @endif
+                        </div>
+                    </div>
+                </article>
             @endforeach
         </div>
 
-        <div class="mt-6">
-            {{ $orders->links() }}
-        </div>
+        {{ $orders->links() }}
     @endif
 @endsection

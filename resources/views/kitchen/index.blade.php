@@ -4,82 +4,157 @@
 @section('heading', 'Kitchen Queue')
 
 @section('content')
-    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div class="rounded-2xl bg-white p-5 shadow-sm">
-            <p class="text-sm font-medium text-gray-500">New (Confirmed)</p>
-            <p class="mt-1 text-3xl font-extrabold text-blue-600">{{ $counts[\App\Models\Order::STATUS_CONFIRMED] ?? 0 }}</p>
+    <div class="stats-grid">
+        <div class="stat-card stat-card--accent">
+            <p class="stat-card__label">New Orders</p>
+            <p class="stat-card__value">{{ $counts[\App\Models\Order::STATUS_PENDING] ?? 0 }}</p>
+            <p class="stat-card__hint">Waiting for acceptance</p>
         </div>
-        <div class="rounded-2xl bg-white p-5 shadow-sm">
-            <p class="text-sm font-medium text-gray-500">Preparing</p>
-            <p class="mt-1 text-3xl font-extrabold text-fuchsia-600">{{ $counts[\App\Models\Order::STATUS_PREPARING] ?? 0 }}</p>
+        <div class="stat-card">
+            <p class="stat-card__label">Confirmed</p>
+            <p class="stat-card__value">{{ $counts[\App\Models\Order::STATUS_CONFIRMED] ?? 0 }}</p>
+            <p class="stat-card__hint">Ready to start cooking</p>
         </div>
-        <div class="rounded-2xl bg-white p-5 shadow-sm">
-            <p class="text-sm font-medium text-gray-500">Ready for Pickup</p>
-            <p class="mt-1 text-3xl font-extrabold text-purple-600">{{ $counts[\App\Models\Order::STATUS_READY] ?? 0 }}</p>
+        <div class="stat-card">
+            <p class="stat-card__label">Preparing</p>
+            <p class="stat-card__value">{{ $counts[\App\Models\Order::STATUS_PREPARING] ?? 0 }}</p>
+            <p class="stat-card__hint">In the kitchen</p>
         </div>
-        <div class="rounded-2xl bg-white p-5 shadow-sm">
-            <p class="text-sm font-medium text-gray-500">Delivered Today</p>
-            <p class="mt-1 text-3xl font-extrabold text-green-600">{{ $deliveredToday }}</p>
+        <div class="stat-card">
+            <p class="stat-card__label">Ready for Pickup</p>
+            <p class="stat-card__value">{{ $counts[\App\Models\Order::STATUS_READY] ?? 0 }}</p>
+            <p class="stat-card__hint">Waiting for a rider</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-card__label">Delivered Today</p>
+            <p class="stat-card__value">{{ $deliveredToday }}</p>
+            <p class="stat-card__hint">Completed deliveries</p>
         </div>
     </div>
 
-    <div class="mt-6">
-        <h2 class="text-lg font-bold text-gray-900">Active Orders</h2>
-
-        @if ($orders->isEmpty())
-            <div class="mt-4 rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
-                <p class="text-lg font-semibold text-gray-700">All caught up!</p>
-                <p class="mt-1 text-sm text-gray-500">There are no orders waiting in the kitchen right now.</p>
+    @if ($pendingOrders->isNotEmpty())
+        <section class="menu-section">
+            <div class="menu-section__head">
+                <div>
+                    <h2 class="menu-section__title">New Orders</h2>
+                    <p class="menu-section__desc">Accept or reject incoming orders before preparation.</p>
+                </div>
+                <span class="menu-section__count">{{ $pendingOrders->count() }} waiting</span>
             </div>
-        @else
-            <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                @foreach ($orders as $order)
-                    <div class="flex flex-col rounded-2xl border border-gray-100 bg-white shadow-sm">
-                        <div class="flex items-start justify-between gap-2 border-b border-gray-100 p-4">
+
+            <div class="menu-grid">
+                @foreach ($pendingOrders as $order)
+                    <article class="order-card">
+                        <div class="order-card__head">
                             <div>
-                                <p class="font-bold text-gray-900">{{ $order->order_number }}</p>
-                                <p class="text-xs text-gray-500">{{ $order->placed_at?->diffForHumans() }}</p>
+                                <h3 class="order-card__number">{{ $order->order_number }}</h3>
+                                <p class="order-card__date">{{ $order->placed_at?->diffForHumans() }} &middot; {{ $order->user->name }}</p>
                             </div>
-                            <x-status-badge :status="$order->status" />
+                            <div class="order-card__badges">
+                                <x-status-badge :status="$order->status" />
+                                <span class="badge {{ $order->payment_status === 'paid' ? 'badge--paid' : 'badge--unpaid' }}">{{ $order->paymentMethodLabel() }}</span>
+                            </div>
                         </div>
 
-                        <div class="flex-1 p-4">
-                            <p class="text-sm font-semibold text-gray-700">{{ $order->user->name }}</p>
-                            <ul class="mt-2 space-y-1.5">
+                        <div class="order-card__body">
+                            <div class="order-items">
                                 @foreach ($order->items as $item)
-                                    <li class="flex items-start justify-between gap-2 text-sm">
-                                        <span class="text-gray-700"><span class="font-bold text-purple-600">{{ $item->quantity }}&times;</span> {{ $item->name }}</span>
-                                    </li>
+                                    <div class="order-item">
+                                        <p class="order-item__name"><strong>{{ $item->quantity }}&times;</strong> {{ $item->name }}</p>
+                                    </div>
                                 @endforeach
-                            </ul>
-
+                            </div>
                             @if ($order->notes)
-                                <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Note: {{ $order->notes }}</p>
+                                <p class="form-hint">Note: {{ $order->notes }}</p>
                             @endif
                         </div>
 
-                        <div class="border-t border-gray-100 p-4">
+                        <div class="order-card__actions">
+                            <form method="POST" action="{{ route('kitchen.orders.status', $order) }}">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="status" value="confirmed">
+                                <button class="btn btn--success btn--sm" type="submit">Accept Order</button>
+                            </form>
+
+                            <form class="payment-form" method="POST" action="{{ route('kitchen.orders.status', $order) }}" data-confirm="Reject this order? The customer will be notified.">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="status" value="cancelled">
+                                <input class="admin-note" type="text" name="note" required maxlength="255" placeholder="Reason for rejecting">
+                                <button class="btn btn--danger btn--sm" type="submit">Reject</button>
+                            </form>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    <section class="menu-section">
+        <div class="menu-section__head">
+            <div>
+                <h2 class="menu-section__title">Active Orders</h2>
+                <p class="menu-section__desc">Orders currently confirmed, preparing, or ready.</p>
+            </div>
+            <span class="menu-section__count">{{ $orders->count() }} active</span>
+        </div>
+
+        @if ($orders->isEmpty())
+            <div class="empty-state">
+                <p class="empty-state__title">All caught up!</p>
+                <p class="empty-state__text">There are no orders waiting in the kitchen right now.</p>
+            </div>
+        @else
+            <div class="menu-grid">
+                @foreach ($orders as $order)
+                    <article class="order-card">
+                        <div class="order-card__head">
+                            <div>
+                                <h3 class="order-card__number">{{ $order->order_number }}</h3>
+                                <p class="order-card__date">{{ $order->placed_at?->diffForHumans() }} &middot; {{ $order->user->name }}</p>
+                            </div>
+                            <div class="order-card__badges">
+                                <x-status-badge :status="$order->status" />
+                                <span class="badge {{ $order->payment_status === 'paid' ? 'badge--paid' : 'badge--unpaid' }}">{{ $order->paymentMethodLabel() }}</span>
+                            </div>
+                        </div>
+
+                        <div class="order-card__body">
+                            <div class="order-items">
+                                @foreach ($order->items as $item)
+                                    <div class="order-item">
+                                        <p class="order-item__name"><strong>{{ $item->quantity }}&times;</strong> {{ $item->name }}</p>
+                                    </div>
+                                @endforeach
+                            </div>
+                            @if ($order->notes)
+                                <p class="form-hint">Note: {{ $order->notes }}</p>
+                            @endif
+                        </div>
+
+                        <div class="order-card__actions">
                             @if ($order->status === \App\Models\Order::STATUS_CONFIRMED)
                                 <form method="POST" action="{{ route('kitchen.orders.status', $order) }}">
                                     @csrf
                                     @method('PATCH')
                                     <input type="hidden" name="status" value="preparing">
-                                    <button type="submit" class="w-full rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700">Start Preparing</button>
+                                    <button class="btn btn--sm" type="submit">Start Preparing</button>
                                 </form>
                             @elseif ($order->status === \App\Models\Order::STATUS_PREPARING)
                                 <form method="POST" action="{{ route('kitchen.orders.status', $order) }}">
                                     @csrf
                                     @method('PATCH')
                                     <input type="hidden" name="status" value="ready">
-                                    <button type="submit" class="w-full rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700">Mark Ready for Pickup</button>
+                                    <button class="btn btn--sm" type="submit">Mark Ready for Pickup</button>
                                 </form>
                             @else
-                                <p class="text-center text-sm font-medium text-gray-400">Waiting for rider pickup</p>
+                                <span class="meta">Waiting for rider pickup</span>
                             @endif
                         </div>
-                    </div>
+                    </article>
                 @endforeach
             </div>
         @endif
-    </div>
+    </section>
 @endsection

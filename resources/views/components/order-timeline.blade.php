@@ -1,25 +1,25 @@
 @props(['order'])
 
 @php
-    $history = $order->statusHistory->sortBy('created_at');
+    $history = $order->statusHistory->sortBy('created_at')->values();
 @endphp
 
-<ol class="relative space-y-6 border-l border-gray-200 pl-6">
+<div class="order-timeline">
     @forelse ($history as $step)
-        <li class="relative">
-            <span class="absolute -left-[31px] flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-purple-600 ring-2 ring-purple-100"></span>
-            <div class="flex flex-wrap items-center gap-2">
-                <p class="text-sm font-semibold text-gray-900">{{ $step->statusLabel() }}</p>
-                <span class="text-xs text-gray-400">{{ $step->created_at->format('M j, Y g:i A') }}</span>
+        <div class="timeline-step {{ $loop->last ? 'is-current' : 'is-done' }}">
+            <span class="timeline-dot">{{ $loop->iteration }}</span>
+            <div class="timeline-body">
+                <p class="timeline-title">{{ $step->statusLabel() }}</p>
+                <p class="timeline-meta">{{ $step->created_at?->format('M j, Y g:i A') }}</p>
+                @if ($step->note)
+                    <p class="timeline-note">{{ $step->note }}</p>
+                @endif
+                @if ($step->changedBy)
+                    <p class="timeline-meta">by {{ $step->changedBy->name }}</p>
+                @endif
             </div>
-            @if ($step->note)
-                <p class="mt-1 text-sm text-gray-500">{{ $step->note }}</p>
-            @endif
-            @if ($step->changedBy)
-                <p class="mt-0.5 text-xs text-gray-400">by {{ $step->changedBy->name }}</p>
-            @endif
-        </li>
+        </div>
     @empty
-        <li class="text-sm text-gray-500">No tracking updates yet.</li>
+        <p class="meta">No tracking updates yet.</p>
     @endforelse
-</ol>
+</div>

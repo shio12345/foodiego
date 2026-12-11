@@ -1,7 +1,11 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-[x-cloak] {
-    display: none !important;
-}
+@import './base.css';
+@import './components.css';
+@import './layout.css';
+@import './auth.css';
+@import './menu.css';
+@import './cart.css';
+@import './checkout.css';
+@import './orders.css';
+@import './admin.css';
+@import './responsive.css';
+@import './print.css';

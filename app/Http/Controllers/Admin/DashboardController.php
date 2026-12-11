@@ -15,9 +15,13 @@ class DashboardController extends Controller
     public function __invoke(): View
     {
         $todayOrders = Order::whereDate('placed_at', today())->count();
-        $todaySales = (float) Order::whereDate('placed_at', today())->where('payment_status', 'paid')->sum('total');
+        $todaySales = (float) Order::whereDate('placed_at', today())->where('payment_status', Order::PAYMENT_STATUS_PAID)->sum('total');
         $pendingOrders = Order::whereIn('status', [Order::STATUS_PENDING, Order::STATUS_CONFIRMED])->count();
+        $totalOrders = Order::count();
+        $completedOrders = Order::where('status', Order::STATUS_DELIVERED)->count();
+        $totalSales = (float) Order::where('payment_status', Order::PAYMENT_STATUS_PAID)->sum('total');
         $activeItems = MenuItem::where('is_available', true)->count();
+        $totalItems = MenuItem::count();
         $customers = User::where('role', User::ROLE_CUSTOMER)->count();
 
         $recentOrders = Order::with('user')->latest('placed_at')->limit(8)->get();
@@ -37,7 +41,7 @@ class DashboardController extends Controller
 
         $salesTrend = collect(range(6, 0))->map(function (int $daysAgo) {
             $date = Carbon::today()->subDays($daysAgo);
-            $total = (float) Order::whereDate('placed_at', $date)->where('payment_status', 'paid')->sum('total');
+            $total = (float) Order::whereDate('placed_at', $date)->where('payment_status', Order::PAYMENT_STATUS_PAID)->sum('total');
 
             return [
                 'label' => $date->format('D'),
@@ -49,7 +53,8 @@ class DashboardController extends Controller
         $maxTrend = max($salesTrend->max('total'), 1);
 
         return view('admin.dashboard', compact(
-            'todayOrders', 'todaySales', 'pendingOrders', 'activeItems', 'customers',
+            'todayOrders', 'todaySales', 'pendingOrders', 'totalOrders', 'completedOrders',
+            'totalSales', 'activeItems', 'totalItems', 'customers',
             'recentOrders', 'statusBreakdown', 'topItems', 'salesTrend', 'maxTrend'
         ));
     }

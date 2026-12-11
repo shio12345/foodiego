@@ -4,75 +4,116 @@
 @section('heading', 'Payments')
 
 @section('content')
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div class="rounded-2xl bg-white p-5 shadow-sm">
-            <p class="text-sm font-medium text-gray-500">Pending COD Collections</p>
-            <p class="mt-1 text-3xl font-extrabold text-amber-600">{{ peso($pendingTotal) }}</p>
-        </div>
-        <div class="rounded-2xl bg-white p-5 shadow-sm">
-            <p class="text-sm font-medium text-gray-500">Total Paid</p>
-            <p class="mt-1 text-3xl font-extrabold text-green-600">{{ peso($paidTotal) }}</p>
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">Payments</h1>
+            <p class="page-subtitle">Verify GCash payments and track cash collections.</p>
         </div>
     </div>
 
-    <div class="mt-6 flex items-center gap-2">
-        @foreach (['' => 'All', 'pending' => 'Pending', 'paid' => 'Paid'] as $value => $label)
-            <a href="{{ route('admin.payments.index', array_filter(['status' => $value])) }}"
-               class="rounded-lg px-4 py-2 text-sm font-semibold {{ (string) $status === (string) $value ? 'bg-purple-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100' }}">
-                {{ $label }}
-            </a>
-        @endforeach
+    @php
+        $methodLabels = ['cod' => 'Cash on Delivery', 'gcash' => 'GCash'];
+    @endphp
+
+    <div class="stats-grid">
+        <div class="stat-card stat-card--accent">
+            <p class="stat-card__label">Pending Payments</p>
+            <p class="stat-card__value">{{ peso($pendingTotal) }}</p>
+            <p class="stat-card__hint">Awaiting verification or collection</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-card__label">Total Paid</p>
+            <p class="stat-card__value">{{ peso($paidTotal) }}</p>
+            <p class="stat-card__hint">Verified payments</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-card__label">Cancelled Payments</p>
+            <p class="stat-card__value">{{ peso($cancelledTotal) }}</p>
+            <p class="stat-card__hint">From cancelled orders</p>
+        </div>
     </div>
 
-    <div class="mt-4 overflow-hidden rounded-2xl bg-white shadow-sm">
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-100 text-sm">
-                <thead class="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+    <form class="filters mt-md" method="GET" action="{{ route('admin.payments.index') }}">
+        <div class="filter-field">
+            <label class="filter-label" for="status">Status</label>
+            <select class="form-select" id="status" name="status">
+                <option value="">All statuses</option>
+                @foreach ($statuses as $statusOption)
+                    <option value="{{ $statusOption }}" @selected($status === $statusOption)>{{ ucfirst($statusOption) }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="filter-field">
+            <label class="filter-label" for="method">Method</label>
+            <select class="form-select" id="method" name="method">
+                <option value="">All methods</option>
+                @foreach ($methods as $methodOption)
+                    <option value="{{ $methodOption }}" @selected($method === $methodOption)>{{ $methodLabels[$methodOption] ?? ucfirst($methodOption) }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button class="btn btn--sm" type="submit">Filter</button>
+            @if ($status || $method)
+                <a class="btn btn--secondary btn--sm" href="{{ route('admin.payments.index') }}">Reset</a>
+            @endif
+        </div>
+    </form>
+
+    <div class="card">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
                     <tr>
-                        <th class="px-6 py-3">Order</th>
-                        <th class="px-6 py-3">Customer</th>
-                        <th class="px-6 py-3">Method</th>
-                        <th class="px-6 py-3">Amount</th>
-                        <th class="px-6 py-3">Status</th>
-                        <th class="px-6 py-3">Paid at</th>
-                        <th class="px-6 py-3 text-right">Action</th>
+                        <th>Order</th>
+                        <th>Customer</th>
+                        <th>Method</th>
+                        <th>Reference</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Paid at</th>
+                        <th class="numeric">Action</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100">
+                <tbody>
                     @forelse ($payments as $payment)
-                        <tr class="hover:bg-gray-50">
-                            <td class="px-6 py-3">
-                                <a href="{{ route('admin.orders.show', $payment->order) }}" class="font-semibold text-gray-900 hover:text-purple-600">{{ $payment->order->order_number }}</a>
-                                <p class="text-xs text-gray-400">{{ $payment->created_at->format('M j, Y g:i A') }}</p>
+                        <tr>
+                            <td>
+                                <a class="link-button" href="{{ route('admin.orders.show', $payment->order) }}">{{ $payment->order->order_number }}</a>
+                                <p class="meta">{{ $payment->created_at->format('M j, Y g:i A') }}</p>
                             </td>
-                            <td class="px-6 py-3 text-gray-600">{{ $payment->order->user->name }}</td>
-                            <td class="px-6 py-3 uppercase text-gray-600">{{ $payment->method }}</td>
-                            <td class="px-6 py-3 font-semibold text-gray-900">{{ peso($payment->amount) }}</td>
-                            <td class="px-6 py-3">
-                                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $payment->status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700' }}">
+                            <td>{{ $payment->order->user->name }}</td>
+                            <td>{{ $methodLabels[$payment->method] ?? ucfirst($payment->method) }}</td>
+                            <td>{{ $payment->reference ?: '—' }}</td>
+                            <td>{{ peso($payment->amount) }}</td>
+                            <td>
+                                <span class="badge {{ $payment->status === 'paid' ? 'badge--paid' : ($payment->status === 'cancelled' ? 'badge--cancelled' : 'badge--unpaid') }}">
                                     {{ ucfirst($payment->status) }}
                                 </span>
                             </td>
-                            <td class="px-6 py-3 text-gray-600">{{ $payment->paid_at?->format('M j, Y g:i A') ?? '—' }}</td>
-                            <td class="px-6 py-3 text-right">
+                            <td>{{ $payment->paid_at?->format('M j, Y g:i A') ?? '—' }}</td>
+                            <td>
                                 @if ($payment->status === 'pending')
-                                    <form method="POST" action="{{ route('admin.payments.paid', $payment) }}">
+                                    <form class="payment-form actions" method="POST" action="{{ route('admin.payments.paid', $payment) }}" data-confirm="Mark this payment as paid?">
                                         @csrf
                                         @method('PATCH')
-                                        <button type="submit" class="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700">Mark Paid</button>
+                                        <input class="form-input" type="text" name="reference" value="{{ $payment->reference }}" maxlength="100" placeholder="Reference">
+                                        <button class="btn btn--success btn--sm" type="submit">Mark Paid</button>
                                     </form>
                                 @else
-                                    <span class="text-xs text-gray-400">{{ $payment->reference }}</span>
+                                    <span class="meta">{{ $payment->reference ? 'Reference recorded' : '—' }}</span>
                                 @endif
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-6 py-10 text-center text-gray-500">No payments found.</td></tr>
+                        <tr>
+                            <td colspan="8" class="meta">No payments found.</td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
     </div>
 
-    <div class="mt-4">{{ $payments->links() }}</div>
+    {{ $payments->links() }}
 @endsection

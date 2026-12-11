@@ -32,20 +32,6 @@ class UserSeeder extends Seeder
                 'phone' => '09171234569',
                 'address' => 'FoodieGo Hub, Makati City',
             ],
-            [
-                'name' => 'Juan Dela Cruz',
-                'email' => 'customer@foodiego.test',
-                'role' => User::ROLE_CUSTOMER,
-                'phone' => '09171234570',
-                'address' => '123 Mabini Street, Barangay Poblacion, Makati City',
-            ],
-            [
-                'name' => 'Maria Santos',
-                'email' => 'maria@foodiego.test',
-                'role' => User::ROLE_CUSTOMER,
-                'phone' => '09171234571',
-                'address' => '456 Ayala Avenue, Barangay Bel-Air, Makati City',
-            ],
         ];
 
         foreach ($users as $user) {

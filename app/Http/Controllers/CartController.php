@@ -61,6 +61,10 @@ class CartController extends Controller
     {
         abort_unless($cartItem->user_id === auth()->id(), 403);
 
+        if (! $cartItem->menuItem?->is_available) {
+            return back()->with('error', 'This item is no longer available and cannot be updated.');
+        }
+
         $validated = $request->validate([
             'quantity' => ['required', 'integer', 'min:1', 'max:20'],
             'notes' => ['nullable', 'string', 'max:255'],

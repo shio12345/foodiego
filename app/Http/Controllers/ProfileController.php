@@ -48,6 +48,16 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        if (! $user->isCustomer()) {
+            return Redirect::route('profile.edit')
+                ->with('error', 'Staff accounts cannot be deleted from the profile page.');
+        }
+
+        if ($user->orders()->exists()) {
+            return Redirect::route('profile.edit')
+                ->with('error', 'Your account has order history and cannot be deleted. Contact support instead.');
+        }
+
         Auth::logout();
 
         $user->delete();

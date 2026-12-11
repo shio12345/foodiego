@@ -3,102 +3,146 @@
 @section('title', 'Order '.$order->order_number.' · FoodieGo')
 
 @section('content')
-    <nav class="flex items-center gap-2 text-sm text-gray-500">
-        <a href="{{ route('orders.index') }}" class="hover:text-purple-600">My Orders</a>
+    @php
+        $payment = $order->payments->first();
+    @endphp
+
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="{{ route('orders.index') }}">My Orders</a>
         <span>/</span>
-        <span class="text-gray-800">{{ $order->order_number }}</span>
+        <span>{{ $order->order_number }}</span>
     </nav>
 
-    <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
+    <div class="page-head">
         <div>
-            <div class="flex flex-wrap items-center gap-3">
-                <h1 class="text-2xl font-extrabold text-gray-900">{{ $order->order_number }}</h1>
+            <div class="page-head__title-row">
+                <h1 class="page-title">{{ $order->order_number }}</h1>
                 <x-status-badge :status="$order->status" />
             </div>
-            <p class="mt-1 text-sm text-gray-500">Placed {{ $order->placed_at?->format('M j, Y g:i A') }}</p>
+            <p class="page-subtitle">Placed {{ $order->placed_at?->format('M j, Y g:i A') }}</p>
         </div>
 
-        @if ($order->canBeCancelled())
-            <form method="POST" action="{{ route('orders.cancel', $order) }}"
-                  onsubmit="return confirm('Cancel this order? This cannot be undone.');">
-                @csrf
-                <button type="submit" class="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Cancel order</button>
-            </form>
-        @endif
+        <div class="page-head__actions btn-group">
+            <button class="btn btn--secondary btn--sm" type="button" data-print>Print Receipt</button>
+            @if ($order->canBeCancelled())
+                <form method="POST" action="{{ route('orders.cancel', $order) }}" data-confirm="Cancel this order? This cannot be undone.">
+                    @csrf
+                    <button class="btn btn--danger btn--sm" type="submit">Cancel Order</button>
+                </form>
+            @endif
+        </div>
     </div>
 
-    <div class="mt-8 grid gap-6 lg:grid-cols-3">
-        <div class="space-y-6 lg:col-span-2">
-            <div class="rounded-2xl border border-gray-100 bg-white shadow-sm">
-                <div class="border-b border-gray-100 px-6 py-4">
-                    <h2 class="font-bold text-gray-900">Order Items</h2>
+    <div class="print-only print-title">FoodieGo Receipt &mdash; {{ $order->order_number }}</div>
+
+    <div class="split">
+        <div class="stack">
+            <section class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Order Items</h2>
+                    <span class="badge {{ $order->payment_status === 'paid' ? 'badge--paid' : ($order->payment_status === 'cancelled' ? 'badge--cancelled' : 'badge--unpaid') }}">
+                        {{ $order->paymentStatusLabel() }}
+                    </span>
                 </div>
-                <ul class="divide-y divide-gray-100">
-                    @foreach ($order->items as $item)
-                        <li class="flex items-start justify-between gap-4 px-6 py-4">
-                            <div>
-                                <p class="font-semibold text-gray-900">{{ $item->name }}</p>
-                                <p class="text-sm text-gray-500">Qty {{ $item->quantity }} &times; {{ peso($item->unit_price) }}</p>
-                                @if ($item->notes)
-                                    <p class="mt-1 text-xs italic text-gray-400">{{ $item->notes }}</p>
-                                @endif
+                <div class="card-body">
+                    <div class="order-items">
+                        @foreach ($order->items as $item)
+                            <div class="order-item">
+                                <div>
+                                    <p class="order-item__name">{{ $item->name }}</p>
+                                    <p class="order-item__meta">Qty {{ $item->quantity }} &times; {{ peso($item->unit_price) }}</p>
+                                    @if ($item->notes)
+                                        <p class="order-item__meta">{{ $item->notes }}</p>
+                                    @endif
+                                </div>
+                                <span class="order-item__total">{{ peso($item->line_total) }}</span>
                             </div>
-                            <span class="font-bold text-gray-900">{{ peso($item->line_total) }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-                <div class="space-y-2 border-t border-gray-100 px-6 py-4 text-sm">
-                    <div class="flex justify-between text-gray-600">
-                        <span>Subtotal</span>
-                        <span class="font-medium text-gray-900">{{ peso($order->subtotal) }}</span>
+                        @endforeach
                     </div>
-                    <div class="flex justify-between text-gray-600">
-                        <span>Delivery fee</span>
-                        <span class="font-medium text-gray-900">{{ peso($order->delivery_fee) }}</span>
-                    </div>
-                    <div class="flex justify-between border-t border-gray-100 pt-2 text-base">
-                        <span class="font-bold text-gray-900">Total</span>
-                        <span class="font-extrabold text-purple-600">{{ peso($order->total) }}</span>
-                    </div>
-                </div>
-            </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-                    <h3 class="text-sm font-bold uppercase tracking-wide text-gray-400">Delivery</h3>
-                    <p class="mt-2 text-sm font-medium text-gray-900">{{ $order->delivery_address }}</p>
-                    <p class="mt-1 text-sm text-gray-500">{{ $order->contact_phone }}</p>
-                    @if ($order->delivery?->rider)
-                        <p class="mt-3 text-sm text-gray-600">Rider: <span class="font-semibold">{{ $order->delivery->rider->name }}</span></p>
-                    @endif
+                    <dl class="summary-list">
+                        <div class="summary-row">
+                            <dt>Subtotal</dt>
+                            <dd><strong>{{ peso($order->subtotal) }}</strong></dd>
+                        </div>
+                        <div class="summary-row">
+                            <dt>Delivery fee</dt>
+                            <dd><strong>{{ peso($order->delivery_fee) }}</strong></dd>
+                        </div>
+                    </dl>
+                    <div class="order-total">
+                        <span>Total</span>
+                        <span>{{ peso($order->total) }}</span>
+                    </div>
                 </div>
+            </section>
 
-                <div class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-                    <h3 class="text-sm font-bold uppercase tracking-wide text-gray-400">Payment</h3>
-                    @php $payment = $order->payments->first(); @endphp
-                    <p class="mt-2 text-sm font-medium text-gray-900">Cash on Delivery</p>
-                    <p class="mt-1 text-sm text-gray-500">Amount: {{ peso($payment->amount ?? $order->total) }}</p>
-                    <p class="mt-1 text-sm {{ $order->payment_status === 'paid' ? 'text-green-600' : 'text-amber-600' }}">
-                        {{ $order->payment_status === 'paid' ? 'Paid' : 'To be paid on delivery' }}
-                    </p>
-                </div>
+            <div class="order-detail-grid">
+                <section class="card">
+                    <div class="card-body">
+                        <h2 class="card-title">Delivery</h2>
+                        <dl class="detail-list">
+                            <div class="detail-row">
+                                <dt>Address</dt>
+                                <dd>{{ $order->delivery_address }}</dd>
+                            </div>
+                            <div class="detail-row">
+                                <dt>Contact</dt>
+                                <dd>{{ $order->contact_phone }}</dd>
+                            </div>
+                            @if ($order->delivery?->rider)
+                                <div class="detail-row">
+                                    <dt>Rider</dt>
+                                    <dd>{{ $order->delivery->rider->name }}</dd>
+                                </div>
+                            @endif
+                        </dl>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <div class="card-body">
+                        <h2 class="card-title">Payment</h2>
+                        <div class="payment-box">
+                            <span class="payment-box__label">Method</span>
+                            <span class="payment-box__value">{{ $order->paymentMethodLabel() }}</span>
+                        </div>
+                        <div class="payment-box">
+                            <span class="payment-box__label">Amount</span>
+                            <span class="payment-box__value">{{ peso($payment->amount ?? $order->total) }}</span>
+                        </div>
+                        @if ($payment?->reference)
+                            <div class="payment-box">
+                                <span class="payment-box__label">Reference</span>
+                                <span class="payment-box__value">{{ $payment->reference }}</span>
+                            </div>
+                        @endif
+                        @if ($order->payment_method === \App\Models\Order::PAYMENT_GCASH && $order->payment_status === \App\Models\Order::PAYMENT_STATUS_PENDING)
+                            <p class="form-hint mt-sm">Our team is verifying your GCash payment. We will start preparing once it is confirmed.</p>
+                        @elseif ($order->payment_status === \App\Models\Order::PAYMENT_STATUS_PENDING)
+                            <p class="form-hint mt-sm">Please prepare {{ peso($order->total) }} for the rider.</p>
+                        @endif
+                    </div>
+                </section>
             </div>
 
             @if ($order->notes)
-                <div class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-                    <h3 class="text-sm font-bold uppercase tracking-wide text-gray-400">Order Notes</h3>
-                    <p class="mt-2 text-sm text-gray-700">{{ $order->notes }}</p>
-                </div>
+                <section class="card">
+                    <div class="card-body">
+                        <h2 class="card-title">Order Notes</h2>
+                        <p class="meta mt-sm">{{ $order->notes }}</p>
+                    </div>
+                </section>
             @endif
         </div>
 
-        <div class="lg:col-span-1">
-            <div class="sticky top-24 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-                <h2 class="font-bold text-gray-900">Order Tracking</h2>
-                <div class="mt-5">
+        <aside>
+            <div class="tracking-card">
+                <h2 class="card-title">Order Tracking</h2>
+                <div class="mt-md">
                     <x-order-timeline :order="$order" />
                 </div>
             </div>
-        </div>
+        </aside>
     </div>
 @endsection

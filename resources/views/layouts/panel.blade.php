@@ -4,13 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') · FoodieGo</title>
+    <title>@yield('title', 'Dashboard') &middot; FoodieGo</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-gray-100 font-sans text-gray-800 antialiased">
+<body>
     @php
         $user = auth()->user();
-
         $links = [];
 
         if ($user->isAdmin()) {
@@ -36,75 +35,101 @@
         }
     @endphp
 
-    <div class="min-h-screen lg:flex">
-        <aside class="hidden w-64 flex-col bg-gray-900 lg:flex">
-            <div class="flex h-16 items-center gap-2 border-b border-white/10 px-5">
-                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-fuchsia-500 text-sm font-black text-white">FG</span>
-                <div>
-                    <p class="text-lg font-extrabold leading-none text-white">Foodie<span class="text-purple-400">Go</span></p>
-                    <p class="text-[11px] uppercase tracking-wider text-gray-400">Management</p>
+    <div class="panel">
+        <div class="panel__shell">
+            <aside class="panel__sidebar">
+                <div class="panel__brand">
+                    <span class="brand__mark">FG</span>
+                    <span class="panel__brand-text">
+                        <span class="panel__brand-name">Foodie<span>Go</span></span>
+                        <span class="panel__brand-tag">Management</span>
+                    </span>
                 </div>
-            </div>
 
-            <nav class="flex-1 space-y-1 overflow-y-auto p-3">
-                @foreach ($links as $link)
-                    <a href="{{ route($link['route']) }}"
-                       class="block rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs($link['active']) ? 'bg-purple-600 text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white' }}">
-                        {{ $link['label'] }}
-                    </a>
-                @endforeach
-            </nav>
+                <nav class="panel__nav" aria-label="Management navigation">
+                    @foreach ($links as $link)
+                        <a class="panel__nav-link {{ request()->routeIs($link['active']) ? 'is-active' : '' }}" href="{{ route($link['route']) }}">
+                            {{ $link['label'] }}
+                        </a>
+                    @endforeach
+                </nav>
 
-            <div class="border-t border-white/10 p-3">
-                <a href="{{ route('home') }}" class="mb-2 block rounded-lg px-3 py-2 text-sm text-gray-300 hover:bg-white/10 hover:text-white">View Storefront</a>
-                <div class="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-purple-600 text-sm font-bold text-white">{{ strtoupper(substr($user->name, 0, 1)) }}</span>
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate text-sm font-semibold text-white">{{ $user->name }}</p>
-                        <p class="text-[11px] uppercase tracking-wide text-gray-400">{{ $user->role }}</p>
-                    </div>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" title="Log out" class="rounded p-1 text-gray-400 hover:text-white">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </aside>
-
-        <div class="flex min-w-0 flex-1 flex-col">
-            <header class="flex h-16 items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 sm:px-6">
-                <div class="flex items-center gap-3 lg:hidden">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-fuchsia-500 text-xs font-black text-white">FG</span>
-                    <span class="text-lg font-extrabold text-gray-900">Foodie<span class="text-purple-600">Go</span></span>
-                </div>
-                <div class="hidden lg:block">
-                    <h1 class="text-lg font-bold text-gray-900">@yield('heading', 'Dashboard')</h1>
-                </div>
-                <div class="flex items-center gap-2">
-                    <a href="{{ route('home') }}" class="hidden rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 sm:block">Storefront</a>
-                    <details class="relative lg:hidden">
-                        <summary class="cursor-pointer list-none rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-semibold text-gray-700">Menu</summary>
-                        <div class="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-gray-100 bg-white p-1.5 shadow-lg">
-                            @foreach ($links as $link)
-                                <a href="{{ route($link['route']) }}" class="block rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">{{ $link['label'] }}</a>
-                            @endforeach
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <button type="submit" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">Log out</button>
-                            </form>
+                <div class="panel__sidebar-foot">
+                    <a class="panel__store-link" href="{{ route('home') }}">View Storefront</a>
+                    <div class="panel__account">
+                        <span class="avatar">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
+                        <div class="panel__account-info">
+                            <p class="panel__account-name">{{ $user->name }}</p>
+                            <p class="panel__account-role">{{ $user->role }}</p>
                         </div>
-                    </details>
-                    <span class="hidden text-sm text-gray-500 sm:block">{{ $user->name }}</span>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button class="panel__logout" type="submit" title="Log out" aria-label="Log out">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
                 </div>
-            </header>
+            </aside>
 
-            <main class="flex-1 p-4 sm:p-6 lg:p-8">
-                <x-alert />
-                @yield('content')
-            </main>
+            <div class="panel__main">
+                <header class="panel__topbar">
+                    <div class="panel__topbar-left">
+                        <button class="btn btn--icon panel__menu-toggle" type="button" data-drawer-target="panel-drawer" aria-label="Open navigation">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>
+                            </svg>
+                        </button>
+                        <span class="panel__mobile-brand">
+                            <span class="brand__mark">FG</span>
+                        </span>
+                        <h1 class="panel__heading">@yield('heading', 'Dashboard')</h1>
+                    </div>
+
+                    <div class="panel__topbar-actions">
+                        <a class="btn btn--secondary btn--sm" href="{{ route('home') }}">Storefront</a>
+                        <span class="panel__user-name">{{ $user->name }}</span>
+                    </div>
+                </header>
+
+                <main class="panel__content">
+                    <x-alert />
+                    @yield('content')
+                </main>
+            </div>
         </div>
     </div>
+
+    <div class="drawer-backdrop" data-drawer-backdrop="panel-drawer" hidden></div>
+    <aside class="drawer" id="panel-drawer" data-drawer aria-hidden="true" aria-label="Management navigation">
+        <div class="drawer__head">
+            <a class="brand" href="{{ route('home') }}">
+                <span class="brand__mark">FG</span>
+                <span class="brand__text">Foodie<span>Go</span></span>
+            </a>
+            <button class="btn btn--icon" type="button" data-drawer-close aria-label="Close navigation">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <nav class="drawer__nav">
+            <span class="drawer__label">{{ $user->role }}</span>
+            @foreach ($links as $link)
+                <a class="drawer__link {{ request()->routeIs($link['active']) ? 'is-active' : '' }}" href="{{ route($link['route']) }}">
+                    {{ $link['label'] }}
+                </a>
+            @endforeach
+            <span class="drawer__label">Account</span>
+            <a class="drawer__link" href="{{ route('home') }}">View Storefront</a>
+            <a class="drawer__link" href="{{ route('profile.edit') }}">Profile</a>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button class="drawer__link" type="submit">Log out</button>
+            </form>
+        </nav>
+    </aside>
 </body>
 </html>

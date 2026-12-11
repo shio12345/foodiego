@@ -1,10 +1,21 @@
 @props(['status'])
 
 @php
-    $label = \App\Models\Order::STATUS_LABELS[$status] ?? ucfirst(str_replace('_', ' ', $status));
-    $color = \App\Models\Order::STATUS_COLORS[$status] ?? 'bg-gray-100 text-gray-800';
+    $labels = [
+        'pending' => 'Pending',
+        'confirmed' => 'Confirmed',
+        'preparing' => 'Preparing',
+        'ready' => 'Ready for Pickup',
+        'out_for_delivery' => 'Out for Delivery',
+        'delivered' => 'Delivered',
+        'cancelled' => 'Cancelled',
+        'paid' => 'Paid',
+        'unpaid' => 'Unpaid',
+    ];
+    $label = $labels[$status] ?? ucfirst(str_replace('_', ' ', (string) $status));
+    $class = in_array($status, ['pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery', 'delivered', 'cancelled', 'paid'], true)
+        ? 'badge badge--'.$status
+        : 'badge badge--muted';
 @endphp
 
-<span {{ $attributes->merge(['class' => "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold {$color}"]) }}>
-    {{ $label }}
-</span>
+<span {{ $attributes->merge(['class' => $class]) }}>{{ $label }}</span>
